@@ -9,12 +9,12 @@ import ModalEditBook from './components/ModalEditBook'
 import ModalCreateBook from './components/ModalCreateBook'
 import AuthLayout from './layout/AuthLayout'
 import LoginView from './view/LoginView'
-import CreateUserCard from './components/CreateUserCard'
+import CreateUserCard from './components/user/ModalCreateUser'
 import ApiDocs from './view/ApiDocs'
-import UpdateAcount from './components/UpdateAcount'
-import UsersTable from './components/UsersTable'
-import ModalUpdateAcount from './components/ModalUpdateAcount'
-import UpdatePassword from './components/UpdatePassword'
+import UpdateAcount from './components/user/UpdateAcount'
+import UsersTable from './components/user/UsersTable'
+import ModalUpdateAcount from './components/user/ModalUpdateAcount'
+import UpdatePassword from './components/user/UpdatePassword'
 
 
 export default function Router() {
