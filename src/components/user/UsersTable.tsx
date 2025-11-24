@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
-import { DialogConfirm } from './DialogConfirm';
-import api from '../config/axios';
-import { handleCode } from '../features/codes/handleCode';
-import type { User } from '../types/userTypes';
-import { deleteAdminUser, getAllUsers } from '../api/SebaLibrosAPI';
+import { DialogConfirm } from '../DialogConfirm';
+import { handleCode } from '../../features/codes/handleCode';
+import type { User } from '../../types/userTypes';
+import { deleteAdminUser, getAllUsers } from '../../api/SebaLibrosAPI';
 
 
 

@@ -54,7 +54,7 @@ function LoginView() {
                         {...register("email", {
                             required: "El Email es obligatorio",
                             pattern: {
-                                value: /\S+@\S+\.\S+/,
+                                value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
                                 message: "E-mail no válido",
                             },
                         })}

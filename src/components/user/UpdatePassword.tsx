@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
-import { changePassword } from "../api/SebaLibrosAPI"
+import { changePassword } from "../../api/SebaLibrosAPI"
 import { toast } from "sonner"
 import axios from "axios"
-import MessageError from "./MessageError"
+import MessageError from "../MessageError"
 import { Link, useNavigate } from "react-router-dom"
 
 type FormValues = {
@@ -60,11 +60,11 @@ function UpdatePassword() {
             >
 
                 <div className="grid grid-cols-1 space-y-3">
-                    <label htmlFor="password" className="text-2xl text-slate-500">Password</label>
+                    <label htmlFor="password" className="text-2xl text-slate-500">Ingrese su Contraseña actual </label>
                     <input
-                        id="password"
+                        id="actualPassword"
                         type="password"
-                        placeholder="Password de Registro"
+                        placeholder="Contraseña actual"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
                         {...register('currentPassword', {
                             required: "La contraseña actual es obligatoria",
@@ -75,11 +75,11 @@ function UpdatePassword() {
 
 
                 <div className="grid grid-cols-1 space-y-3">
-                    <label htmlFor="password" className="text-2xl text-slate-500">Password</label>
+                    <label htmlFor="password" className="text-2xl text-slate-500">Ingrese su Nueva Contraseña</label>
                     <input
-                        id="password"
+                        id="newPassword"
                         type="password"
-                        placeholder="Password de Registro"
+                        placeholder="Nueva Contraseña"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
                         {...register('newPassword', {
                             required: "La nueva contrasña es obligatoria",
@@ -93,11 +93,11 @@ function UpdatePassword() {
                 </div>
 
                 <div className="grid grid-cols-1 space-y-3">
-                    <label htmlFor="password_confirmation" className="text-2xl text-slate-500">Repetir Password</label>
+                    <label htmlFor="password_confirmation" className="text-2xl text-slate-500">Confirme su Nueva Contraseña</label>
                     <input
-                        id="password_confirmation"
+                        id="passwordConfirmation"
                         type="password"
-                        placeholder="Repetir Password"
+                        placeholder="Confirme su nueva contraseña"
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
                         {...register('confirmNewPassword', {
                             required: "Repetir password es obligatorio",

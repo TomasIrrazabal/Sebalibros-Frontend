@@ -1,11 +1,10 @@
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
-import { Role, type RegisterForm } from '../types/userTypes'
-import api from '../config/axios'
+import { Role, type RegisterForm } from '../../types/userTypes'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
-import MessageError from './MessageError'
-import { createAdminUser } from '../api/SebaLibrosAPI'
+import MessageError from '../MessageError'
+import { createAdminUser } from '../../api/SebaLibrosAPI'
 
 function CreateUserCard() {
     const initialValues: RegisterForm = {
