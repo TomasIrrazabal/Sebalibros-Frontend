@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
-import { changePassword } from "../../api/SebaLibrosAPI"
 import { toast } from "sonner"
 import axios from "axios"
-import MessageError from "../MessageError"
+import { changePassword } from "../API/UsersAPI"
+import MessageError from '../../../../components/MessageError'
 import { Link, useNavigate } from "react-router-dom"
 
 type FormValues = {

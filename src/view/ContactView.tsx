@@ -3,7 +3,7 @@ import type { ClienteForm } from '../types/bookTypes';
 import MensajeError from '../components/MessageError';
 import axios from 'axios';
 import { useState } from 'react';
-import api from '../config/axios';
+import api from '../api/axios';
 
 
 export default function ContactView() {

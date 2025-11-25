@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-import type { CatalogBookCard } from '../types/bookTypes'
+import type { CatalogBookCard } from '../../../types/bookTypes'
 
 
 export default function CatalogBookCard(libro: CatalogBookCard) {

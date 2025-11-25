@@ -1,36 +1,47 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import AppLayout from './layout/AppLayout'
-import IndexView from './view/IndexView'
-import CatalogView from './view/CatalogView'
-import DetailedBookView from './view/DetailedBookView'
-import BooksTable from './components/BookTable'
+
+// App
+import AppPage from './pages/AppPage'
+import IndexView from './features/book/views/IndexView'
+import CatalogView from './features/book/views/CatalogView'
+import DetailedBookView from './features/book/views/DetailedBookView'
+
+
+
+// Login
+import AuthPage from './pages/AuthPage'
+
+// Admin
 import AdminLayout from './layout/AdminLayout'
-import ModalEditBook from './components/ModalEditBook'
-import ModalCreateBook from './components/ModalCreateBook'
-import AuthLayout from './layout/AuthLayout'
-import LoginView from './view/LoginView'
-import CreateUserCard from './components/user/ModalCreateUser'
+
+// Admin-books
+import BooksTable from './features/admin/books/components/BookTable'
+import ModalEditBook from './features/admin/books/components/ModalEditBook'
+import ModalCreateBook from './features/admin/books/components/ModalCreateBook'
+
+// admin-users
+import UpdateAcount from './features/admin/users/components/UpdateAcount'
+import CreateUserCard from './features/admin/users/components/ModalCreateUser'
+import UpdatePassword from './features/admin/users/components/UpdatePassword'
+import UsersTable from './features/admin/users/components/UsersTable'
+import ModalUpdateAcount from './features/admin/users/components/ModalUpdateAcount'
+
 import ApiDocs from './view/ApiDocs'
-import UpdateAcount from './components/user/UpdateAcount'
-import UsersTable from './components/user/UsersTable'
-import ModalUpdateAcount from './components/user/ModalUpdateAcount'
-import UpdatePassword from './components/user/UpdatePassword'
+
 
 
 export default function Router() {
     return (
         <BrowserRouter>
             <Routes>
-                <Route path={'/'} element={<AppLayout />}>
+                <Route path={'/'} element={<AppPage />}>
                     <Route index={true} element={<IndexView />} />
                     <Route path='/catalog' element={<CatalogView />} />
                     <Route path='/catalog/:id' element={<DetailedBookView />} />
 
                 </Route>
 
-                <Route element={<AuthLayout />}>
-                    <Route path='/login' element={<LoginView />} />
-                </Route>
+                <Route path='/login' element={<AuthPage />} />
 
                 <Route element={<AdminLayout />}>
                     <Route path='/admin' element={<BooksTable />} />

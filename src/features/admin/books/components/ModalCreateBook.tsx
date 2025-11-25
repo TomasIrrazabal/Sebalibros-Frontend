@@ -1,22 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useForm } from 'react-hook-form';
-import { Status, type BookFormEdit } from '../types/bookTypes';
-import MensajeError from './MessageError';
-import api from '../config/axios';
-import { getBookById } from '../services/bookServices';
-import { getDifferences, publicUrl } from '../utils';
+import { Status, type BookFormCreate } from '../../../../types/bookTypes';
+import MessageError from '../../../../components/MessageError';
+import api from '../../../../api/axios';
 import { toast } from 'sonner';
 
 
-const initialValues: BookFormEdit = {
-    id: 0,
+const initialValues: BookFormCreate = {
     title: '',
     description: '',
     price: 0,
     author: '',
     image: '', //?
+    dateUpload: new Date(),
     format: '', // ?
     bookBinding: '', // ?
     isbn: '',
@@ -26,128 +24,80 @@ const initialValues: BookFormEdit = {
     pages: 1
 }
 
-export default function ModalEditBook() {
+export default function ModalCreateBook() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [book, setBook] = useState<BookFormEdit>(initialValues)
+
     const [imageFile, setImageFile] = useState<File | null>(null);
-    const [urlImagen, setUrlImagen] = useState<string | null>(null)
-    const [showUrlImagen, setShowUrlImagen] = useState(true);
 
-    const { register, reset, handleSubmit, formState: { errors } } = useForm<BookFormEdit>({ defaultValues: initialValues })
-
-
-    const inputFileRef = useRef<HTMLInputElement>(null);
     const navigate = useNavigate()
 
-    const bucket = import.meta.env.VITE_SUPABASE_BUCKET ?? 'imagenes-libros'
-
-
-    const { id } = useParams()
-
-    useEffect(() => {
-
-        const fetchBook = async () => {
-            setLoading(true)
-            try {
-                if (!id) {
-                    throw new Error("No hay un identificador cargado.")
-                }
-
-                const data = await getBookById(id)
-
-                if (!data) {
-                    throw new Error("No se pudo obtener la informacion desde el servidor.")
-                }
-
-                const urlAux = publicUrl(bucket, data.image as string)
-                setUrlImagen(urlAux)
-                setBook(data)
-                reset(data)
-            } catch (error) {
-                if (axios.isAxiosError(error) && error.response) {
-                    toast.error(error.response.data.error)
-
-                } else {
-                    setError('Error desconocido')
-                }
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        fetchBook()
-
-    }, [id, reset]);
 
 
 
-    const handleForm = async (data: BookFormEdit) => {
-        setLoading(true);
-        setError(null);
+    const { register, handleSubmit, formState: { errors }, clearErrors } = useForm<BookFormCreate>({ defaultValues: initialValues })
+
+
+    const handleForm = async (data: BookFormCreate) => {
+
+        setLoading(true)
+        setError(null)
+
 
         try {
+            const formData = new FormData()
 
-            const updatedData = getDifferences(book, data);
-
-            const hasFieldChanges = Object.keys(updatedData).length > 0;
-            const hasNewImage = imageFile !== null;
-
-
-            if (!hasFieldChanges && !hasNewImage) {
-                window.alert("No se detectó ningún cambio en el formulario.");
-                return;
-            }
-
-
-            const formData = new FormData();
-
-
-            formData.append('id', String(book.id));
-
-
-            for (const [key, value] of Object.entries(updatedData)) {
-                if (value !== undefined && value !== null) {
-                    formData.append(key, String(value));
-                }
-            }
-
-
-            if (hasNewImage && imageFile) {
+            if (imageFile && data) {
                 formData.append('image', imageFile);
-                formData.append('originalImage', book.image)
+                formData.append('title', data.title);
+                formData.append('description', data.description);
+                formData.append('price', String(data.price));
+                formData.append('author', data.author);
+                formData.append('format', String(data.format));
+                formData.append('bookBinding', String(data.bookBinding));
+                formData.append('isbn', data.isbn);
+                formData.append('resume', String(data.resume));
+                formData.append('especiality', String(data.especiality));
+                formData.append('state', data.state);
+                formData.append('pages', String(data.pages));
+                formData.append('dateUpload', new Date().toISOString());
+
+                await api.post('/admin/book', formData)
+
+                navigate('/admin?code=book_created')
+
+            } else {
+                throw new Error('Debe seleccionar una imagen.');
             }
 
-            await api.patch('/admin/book', formData)
-            navigate('/admin?code=book_updated')
 
         } catch (error) {
-            if (axios.isAxiosError(error)) {
-                setError(error.response?.data?.error || 'Error en la solicitud');
+            if (axios.isAxiosError(error) && error.response) {
+                toast.error(error.response?.data.error)
             } else {
-                setError('An unknown error has occurred');
+                setError('Error desconocido')
             }
         } finally {
-            setLoading(false);
+            setLoading(false)
         }
-    };
+    }
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
             setImageFile(e.target.files[0]);
-            setShowUrlImagen(false);
+            clearErrors('image')
         } else {
             setImageFile(null);
-            setShowUrlImagen(true);
         }
     };
+
 
     const stateOptions = Object.values(Status);
 
     if (loading) {
         return (
             <div className="flex justify-center items-center p-12 h-64">
-                <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando libros...</p>
+                <p className="text-2xl font-semibold text-indigo-600 animate-pulse">loading libros...</p>
             </div>
         )
     }
@@ -175,7 +125,7 @@ export default function ModalEditBook() {
 
                 <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h3 className="text-xl font-extrabold text-indigo-700">
-                        {`Modificar libro: ${book.title}`}
+                        Crear libro
                     </h3>
                     <Link to='/admin'
                         className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -191,47 +141,46 @@ export default function ModalEditBook() {
 
                         {/* Título */}
                         <div className='col-span-1 md:col-span-2 grid grid-cols-1 space-y-3'>
-                            <label htmlFor="title" className='text-xl text-slate-700'>Título *</label>
+                            <label htmlFor="titulo" className='text-xl text-slate-700'>Título *</label>
                             <input
-                                id="title"
+                                id="titulo"
                                 type="text"
                                 placeholder='Título del Libro'
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
-                                // value={book.title}
+
                                 {...register('title', { required: 'El título es obligatorio.' })}
                             />
-                            {errors.title && <MensajeError>{errors.title.message}</MensajeError>}
+                            {errors.title && <MessageError>{errors.title.message}</MessageError>}
                         </div>
 
                         {/* Autor */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="author" className='text-xl text-slate-700'>Autor *</label>
+                            <label htmlFor="autor" className='text-xl text-slate-700'>Autor *</label>
                             <input
-                                id="author"
+                                id="autor"
                                 type="text"
                                 placeholder='Nombre del Autor'
-                                // value={book.author}
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('author', { required: 'El autor es obligatorio.' })}
                             />
-                            {errors.author && <MensajeError>{errors.author.message}</MensajeError>}
+                            {errors.author && <MessageError>{errors.author.message}</MessageError>}
                         </div>
 
                         {/* Precio */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="price" className='text-xl text-slate-700'>Precio *</label>
+                            <label htmlFor="precio" className='text-xl text-slate-700'>Precio *</label>
                             <input
-                                id="price"
+                                id="precio"
                                 type="number"
                                 step="1"
-                                // value={book.price}
+
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('price', {
                                     required: 'El precio es obligatorio.',
                                     min: { value: 1, message: 'El precio debe ser mayor a 1.' }
                                 })}
                             />
-                            {errors.price && <MensajeError>{errors.price.message}</MensajeError>}
+                            {errors.price && <MessageError>{errors.price.message}</MessageError>}
                         </div>
 
                         {/* ISBN */}
@@ -240,12 +189,11 @@ export default function ModalEditBook() {
                             <input
                                 id="isbn"
                                 type="text"
-                                // value={book.isbn}
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('isbn', { required: 'El isbn es obligatorio.' })}
 
                             />
-                            {errors.isbn && <MensajeError>{errors.isbn.message}</MensajeError>}
+                            {errors.isbn && <MessageError>{errors.isbn.message}</MessageError>}
 
                         </div>
                         {/* Paginas */}
@@ -261,16 +209,15 @@ export default function ModalEditBook() {
                                     min: { value: 1, message: 'Las páginas deben ser mayor a 1.' }
                                 })}
                             />
-                            {errors.pages && <MensajeError>{errors.pages.message}</MensajeError>}
+                            {errors.pages && <MessageError>{errors.pages.message}</MessageError>}
                         </div>
 
                         {/* Estado */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="state" className='text-xl text-slate-700'>Estado</label>
+                            <label htmlFor="estado" className='text-xl text-slate-700'>Estado</label>
                             <select
-                                id="state"
+                                id="estado"
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg"
-                                // value={book.state}
                                 {...register('state')}
                             >
                                 {stateOptions.map(state => (
@@ -281,11 +228,10 @@ export default function ModalEditBook() {
 
                         {/* Formato */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="format" className='text-xl text-slate-700'>Formato</label>
+                            <label htmlFor="formato" className='text-xl text-slate-700'>Formato</label>
                             <input
-                                id="format"
+                                id="formato"
                                 type="text"
-                                // value={book.format}
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('format')}
                             />
@@ -293,9 +239,9 @@ export default function ModalEditBook() {
 
                         {/* Encuadernacion */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="bookBinding" className='text-xl text-slate-700'>Encuadernación</label>
+                            <label htmlFor="encuadernacion" className='text-xl text-slate-700'>Encuadernación</label>
                             <input
-                                id="bookBinding"
+                                id="encuadernacion"
                                 type="text"
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('bookBinding')}
@@ -304,13 +250,11 @@ export default function ModalEditBook() {
 
                         {/* Especialidad */}
                         <div className='grid grid-cols-1 space-y-3'>
-                            <label htmlFor="especiality" className='text-xl text-slate-700'>Especialidad</label>
+                            <label htmlFor="especialidad" className='text-xl text-slate-700'>Especialidad</label>
                             <input
-                                id="especiality"
+                                id="especialidad"
                                 type="text"
                                 placeholder="Separar por comas"
-                                // value={book.especiality}
-
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('especiality')}
                             />
@@ -319,66 +263,38 @@ export default function ModalEditBook() {
 
                         {/* Campo de Carga de Imagen */}
                         <div className="col-span-1 md:col-span-2 grid grid-cols-1 space-y-3">
-                            <label htmlFor="imageFile" className='text-xl text-slate-700'>
-                                Subir Imagen
+                            <label htmlFor="imagenFile" className='text-xl text-slate-700'>
+                                Subir Imagen *
                             </label>
                             <input
-                                ref={inputFileRef}
-                                id="imageFile"
+                                id="imagenFile"
                                 type="file"
                                 accept="image/*"
-                                onChange={handleImageChange}
+
                                 className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-slate-500 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+
+                                {...register('image', {
+                                    validate: () => imageFile !== null || 'La imagen es obligatoria'
+                                })}
+                                onChange={handleImageChange}
                             />
-                            {urlImagen && !imageFile && (
+                            {errors.image && <MessageError>{errors.image.message}</MessageError>}
+                            {imageFile && (
                                 <img
-                                    src={urlImagen} // <-- Previsualización
+                                    src={URL.createObjectURL(imageFile)}
                                     alt="Vista previa"
                                     className="w-20 h-20 object-cover rounded-lg"
                                 />
-                            )}
-                            {imageFile && (
-                                <>
-                                    <div className="relative inline-block w-20 h-20">
-                                        <img
-                                            src={URL.createObjectURL(imageFile)}
-                                            alt="Vista previa"
-                                            className="w-20 h-20 object-cover rounded-lg"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setImageFile(null)
-                                                if (inputFileRef.current) {
-                                                    inputFileRef.current.value = "";
-                                                }
-                                            }}
-                                            className="
-                                                absolute top-0 right-0 
-                                                bg-red-500 text-white rounded-full 
-                                                w-6 h-6 flex items-center justify-center 
-                                                shadow hover:bg-red-700 transition-all
-                                                text-xs font-bold
-                                                "
-                                            aria-label="Eliminar imagen"
-                                            title="Eliminar imagen"
-                                        >
-                                            &#10005;
-                                        </button>
-                                    </div>
-                                </>
                             )}
                         </div>
 
                         {/* Resumen */}
                         <div className='col-span-1 md:col-span-2 grid grid-cols-1 space-y-3'>
-                            <label htmlFor="resume" className='text-xl text-slate-700'>Resumen</label>
+                            <label htmlFor="resumen" className='text-xl text-slate-700'>Resumen</label>
                             <textarea
-                                id="resume"
+                                id="resumen"
                                 placeholder='Un breve resumen'
                                 rows={2}
-                                // value={book.resume}
-
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('resume')}
                             />
@@ -386,13 +302,11 @@ export default function ModalEditBook() {
 
                         {/* Descripción (Detalle) */}
                         <div className='col-span-1 md:col-span-2 grid grid-cols-1 space-y-3'>
-                            <label htmlFor="description" className='text-xl text-slate-700'>Descripción</label>
+                            <label htmlFor="descripcion" className='text-xl text-slate-700'>Descripción</label>
                             <textarea
-                                id="description"
+                                id="descripcion"
                                 placeholder='Una descripción completa del libro'
                                 rows={3}
-                                // value={book.description}
-
                                 className="bg-slate-100 border border-slate-500 p-3 rounded-lg placeholder-slate-400"
                                 {...register('description')}
                             />
@@ -412,7 +326,7 @@ export default function ModalEditBook() {
                             type="submit"
                             className="boton_principal"
                         >
-                            Modificar Libro
+                            Crear Libro
                         </button>
                     </div>
                 </form>

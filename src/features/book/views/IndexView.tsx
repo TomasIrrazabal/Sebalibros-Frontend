@@ -3,10 +3,10 @@ import { useState, useEffect } from 'react'
 import { toast } from 'sonner';
 
 
-import api from '../config/axios';
+import api from '../../../api/axios';
 import axios from 'axios';
-import { publicUrl } from '../utils';
-import { Status, type SimpleBookCard } from '../types/bookTypes';
+import { publicUrl } from '../../../utils';
+import { Status, type SimpleBookCard } from '../../../types/bookTypes';
 import BookCard from '../components/BookCard';
 
 

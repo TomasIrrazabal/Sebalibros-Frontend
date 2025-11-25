@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { type UserWithoutPass, type AdminProfileForm, Role } from '../../types/userTypes'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { getUserAdmin, patchAdminUser } from '../../api/SebaLibrosAPI'
-import MessageError from '../MessageError'
+import { getUserAdmin, patchAdminUser } from '../API/UsersAPI'
+import { type UserWithoutPass, type AdminProfileForm, Role } from '../../../../types/userTypes'
+import MessageError from '../../../../components/MessageError'
 import axios from 'axios'
 
 function ModalUpdateAcount() {

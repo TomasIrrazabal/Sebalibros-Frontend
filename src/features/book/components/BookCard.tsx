@@ -1,4 +1,4 @@
-import type { SimpleBookCard } from "../types/bookTypes"
+import type { SimpleBookCard } from "../../../types/bookTypes"
 
 export default function BookCard({ title, description, image }: SimpleBookCard) {
     return (

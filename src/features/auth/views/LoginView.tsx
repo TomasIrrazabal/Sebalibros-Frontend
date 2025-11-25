@@ -1,47 +1,32 @@
-import { useForm } from 'react-hook-form'
-import type { LoginForm } from '../types/userTypes'
-import MessageError from '../components/MessageError'
-import { Link, useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import api from '../config/axios'
-import { isAxiosError } from 'axios'
-import { toast } from 'sonner'
+import { useForm, type SubmitHandler } from 'react-hook-form'
+import type { LoginForm } from '../../../types/userTypes'
+import MessageError from '../../../components/MessageError'
+import { Link } from 'react-router-dom'
+import { useLoginMutation } from '../hooks/useLoginMutation'
 
 function LoginView() {
     const initialValues: LoginForm = {
         email: '',
         password: ''
     }
-    const navigate = useNavigate()
-    const { register, formState: { errors } } = useForm({ defaultValues: initialValues })
+    const login = useLoginMutation()
 
+    const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: initialValues })
 
-    const login = useMutation({
-        mutationFn: (body: { email: string, password: string }) =>
-
-            api.post('/login', body),
-        onError: (error) => {
-            if (isAxiosError(error) && error.response) {
-                toast.error(error.response.data.error)
-            }
-        },
-        onSuccess: () => navigate('/admin')
-    })
-
+    const onSubmit: SubmitHandler<LoginForm> = (data) => {
+        // Llamamos a la mutación con los datos validados
+        login.mutate({
+            email: data.email.toLowerCase(),
+            password: data.password
+        });
+    };
 
     return (
         <div className='flex flex-col items-center'>
             <h1 className='text-4xl text-white  '>Iniciar Sesión</h1>
 
             <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    const form = new FormData(e.currentTarget);
-                    login.mutate({
-                        email: String(form.get('email')).toLowerCase(),
-                        password: String(form.get('password'))
-                    })
-                }}
+                onSubmit={handleSubmit(onSubmit)}
                 className='bg-white px-5 py-20 rounded-lg space-y-10 mt-10 text-start max-w-200 md:min-w-120'
             >
                 <div className="grid grid-cols-1 space-y-3 ">

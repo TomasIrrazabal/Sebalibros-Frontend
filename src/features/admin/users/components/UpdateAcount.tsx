@@ -1,12 +1,12 @@
 
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import type { ProfileForm, User } from '../../types/userTypes'
-import MessageError from '../MessageError'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { updateUser } from '../../api/SebaLibrosAPI'
 import { useEffect } from 'react'
+import type { ProfileForm, User } from '../../../../types/userTypes'
+import MessageError from '../../../../components/MessageError'
+import { updateUser } from '../API/UsersAPI'
 
 function UpdateAcount() {
     const queryClient = useQueryClient()

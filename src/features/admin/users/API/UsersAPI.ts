@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios"
-import api from "../config/axios"
-import { type UserWithoutPass, type AdminProfileForm, type ProfileForm, type User, type UsersList, type RegisterForm } from '../types/userTypes'
+import api from "../../../../api/axios"
+import { type UserWithoutPass, type AdminProfileForm, type ProfileForm, type User, type UsersList, type RegisterForm } from '../../../../types/userTypes'
 
 // obtiene el usuario autenticado
 export async function getUser() {

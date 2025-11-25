@@ -1,7 +1,6 @@
-import api from "../config/axios";
+import api from "../api/axios";
 import type { BookCatalog, Book, bookResponse } from "../types/bookTypes";
 import axios from 'axios';
-
 
 
 export async function getCatalog(): Promise<BookCatalog> {

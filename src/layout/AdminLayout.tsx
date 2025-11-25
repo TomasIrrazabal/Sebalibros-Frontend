@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { getUser } from '../api/SebaLibrosAPI';
-import AdminView from '../components/AdminView';
+import { getUser } from '../features/admin/users/API/UsersAPI';
+import AdminPage from '../pages/AdminPage';
 import { useEffect } from 'react';
 
 
@@ -28,6 +28,6 @@ export default function AdminLayout() {
 
     if (isLoading) return 'Loading...'
     if (isError) return <Navigate to={'/login'} />
-    if (data) return <AdminView data={data} />
+    if (data) return <AdminPage />
 
 }
