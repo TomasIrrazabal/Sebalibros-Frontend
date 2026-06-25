@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom';
-import type { BookCatalog, Book } from '../types/bookTypes';
-import { getCatalog } from '../services/bookServices';
+import { Link, Outlet, useSearchParams } from 'react-router-dom';
+import type { Book } from '../types/bookTypes';
 import { DialogConfirm } from './DialogConfirm';
-import api from '../config/axios';
+import Pagination from './Pagination';
 import { handleCode } from '../features/codes/handleCode';
+import { useBooks, useDeleteBook } from '../hooks/useBooks';
+
+const PAGE_SIZE = 10 // filas por página
 
 
 // Componente Badge (sin cambios)
@@ -25,49 +27,25 @@ const StatusBadge = ({ status }: { status: string }) => {
 
 
 export default function BookTable() {
-    // ESTADO BASE DE DATOS (Lista inmutable que contiene todos los libros)
-    const [books, setbooks] = useState<Book[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    // Estado de servidor gestionado por React Query (caché compartida en ['books'])
+    const { data: books = [], isLoading, isError, error } = useBooks();
+    const deleteBook = useDeleteBook();
 
     const [showDialog, setShowDialog] = useState(false)
     const [selectedBook, setSelectedBook] = useState<Book['id'] | null>(null)
     const [searchTerm, setSearchTerm] = useState('');
+    const [page, setPage] = useState(1);
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const code = searchParams.get("code");
-    if (code) {
-        handleCode(code)
-        searchParams.delete('code')
-        setSearchParams(searchParams)
-    }
-
-
+    // Mostramos el toast del código (?code=...) una sola vez y limpiamos la URL.
     useEffect(() => {
-        fetchCatalog()
-
-    }, [])
-    const fetchCatalog = async () => {
-        setLoading(true)
-        setError(null)
-        try {
-            const data = await getCatalog();
-
-            if (data && data.books) {
-                setbooks(data.books);
-            } else {
-                setbooks((data as BookCatalog)?.books || []);
-            }
-        } catch (error) {
-            if (error instanceof Error) {
-                setError(error.message)
-            } else {
-                setError('Unknown error loading books')
-            }
-        } finally {
-            setLoading(false)
+        const code = searchParams.get("code");
+        if (code) {
+            handleCode(code)
+            searchParams.delete('code')
+            setSearchParams(searchParams, { replace: true })
         }
-    }
+    }, [searchParams, setSearchParams])
 
     const filteredLibros = useMemo(() => {
         const term = searchTerm.trim().toLowerCase();
@@ -91,6 +69,14 @@ export default function BookTable() {
 
     }, [books, searchTerm]); // Se recalcula cuando la lista original o el término cambian
 
+    // Al buscar, volvemos a la primera página.
+    useEffect(() => { setPage(1) }, [searchTerm])
+
+    // Paginación
+    const pageCount = Math.max(1, Math.ceil(filteredLibros.length / PAGE_SIZE))
+    const safePage = Math.min(page, pageCount)
+    const pagedLibros = filteredLibros.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
     const handleDialog = (id?: number) => {
         if (id) {
             setShowDialog(true)
@@ -102,26 +88,19 @@ export default function BookTable() {
     }
 
 
-    const handleDelete = async (id: number) => {
-        try {
-            const response = await api.delete(`/admin/book/${id}`)
-
-            if (response.status === 204) {
-                fetchCatalog()
+    const handleDelete = (id: number) => {
+        // La invalidación de la caché ['books'] la dispara el hook en onSuccess.
+        deleteBook.mutate(id, {
+            onSuccess: () => {
                 handleDialog()
                 handleCode('book_deleted')
-
-            } else {
-                // Manejo de error, por ejemplo:
-                console.error('No se pudo borrar el registro', response);
-            }
-        } catch (error) {
-            console.error('Error al eliminar:', error);
-        }
+            },
+            onError: (error) => console.error('Error al eliminar:', error),
+        })
     }
 
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center p-12 h-64">
                 <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando libros...</p>
@@ -129,12 +108,12 @@ export default function BookTable() {
         )
     }
 
-    if (error) {
+    if (isError) {
         return (
             <div className="p-8">
                 <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
                     <p className="font-bold">Error de Carga</p>
-                    <p>{error}</p>
+                    <p>{error.message}</p>
                 </div>
             </div>
         )
@@ -142,7 +121,7 @@ export default function BookTable() {
 
 
     return (
-        <div className="p-2  bg-gray-50 min-h-screen">
+        <div className="p-2">
 
             <div className="mb-6 space-y-4">
                 <div className="flex justify-between items-center">
@@ -182,8 +161,8 @@ export default function BookTable() {
                                 </thead>
 
                                 <tbody className="bg-white divide-y divide-gray-200">
-                                    {/* Iteramos sobre la lista FILTRADA: filteredLibros */}
-                                    {filteredLibros.map((book) => (
+                                    {/* Iteramos sobre la página actual: pagedLibros */}
+                                    {pagedLibros.map((book) => (
                                         <tr
                                             key={book.id}
                                             className="block md:table-row hover:bg-indigo-50/50 transition duration-150 ease-in-out border-b md:border-none p-4 md:p-0"
@@ -253,6 +232,20 @@ export default function BookTable() {
                     </div>
                 </div>
             </section>
+
+            {filteredLibros.length > 0 && (
+                <div className="mt-6">
+                    <p className="text-sm text-gray-500 text-center mb-4">
+                        Mostrando {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredLibros.length)} de {filteredLibros.length} libros
+                    </p>
+                    <Pagination
+                        page={safePage}
+                        pageCount={pageCount}
+                        onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                    />
+                </div>
+            )}
+
             {showDialog && selectedBook !== null && (
                 <DialogConfirm
                     onCancel={() => handleDialog()}
@@ -260,6 +253,9 @@ export default function BookTable() {
                     message={`¿Seguro que deseas eliminar el libro con ID ${selectedBook}?`}
                 />
             )}
+
+            {/* Modales (crear / editar) renderizados como rutas hijas */}
+            <Outlet />
         </div>
     )
 }

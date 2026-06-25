@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { NavBar } from '../components/header/NavBar'
 import { Toaster } from 'sonner'
 import { Footer } from '../components/footer/footer'
@@ -8,7 +8,7 @@ export default function AppLayout() {
         <>
             <div className='flex flex-col min-h-screen'>
 
-                <header className='sticky top-0' >
+                <header className='sticky top-0 z-50' >
                     <NavBar />
                 </header>
 

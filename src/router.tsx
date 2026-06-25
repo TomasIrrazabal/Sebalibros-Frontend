@@ -1,8 +1,10 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import ScrollToTop from './components/ScrollToTop'
 import AppLayout from './layout/AppLayout'
 import IndexView from './view/IndexView'
 import CatalogView from './view/CatalogView'
 import DetailedBookView from './view/DetailedBookView'
+import ContactView from './view/ContactView'
 import BooksTable from './components/BookTable'
 import AdminLayout from './layout/AdminLayout'
 import ModalEditBook from './components/ModalEditBook'
@@ -20,11 +22,13 @@ import UpdatePassword from './components/user/UpdatePassword'
 export default function Router() {
     return (
         <BrowserRouter>
+            <ScrollToTop />
             <Routes>
                 <Route path={'/'} element={<AppLayout />}>
                     <Route index={true} element={<IndexView />} />
                     <Route path='/catalog' element={<CatalogView />} />
                     <Route path='/catalog/:id' element={<DetailedBookView />} />
+                    <Route path='/contact' element={<ContactView />} />
 
                 </Route>
 
@@ -33,16 +37,19 @@ export default function Router() {
                 </Route>
 
                 <Route element={<AdminLayout />}>
-                    <Route path='/admin' element={<BooksTable />} />
-                    <Route path='/admin/editbook/:id' element={<ModalEditBook />} />
-                    <Route path='/admin/createbook' element={<ModalCreateBook />} />
-                    <Route path='/admin/createuser' element={<CreateUserCard />} />
+                    {/* Los modales son rutas hijas: la tabla queda montada detrás (Outlet) */}
+                    <Route path='/admin' element={<BooksTable />}>
+                        <Route path='createbook' element={<ModalCreateBook />} />
+                        <Route path='editbook/:id' element={<ModalEditBook />} />
+                    </Route>
+
+                    <Route path='/admin/users' element={<UsersTable />}>
+                        <Route path='create' element={<CreateUserCard />} />
+                        <Route path='edit/:id' element={<ModalUpdateAcount />} />
+                    </Route>
 
                     <Route path='/updateacount' element={<UpdateAcount />} />
                     <Route path='/updatepassword' element={<UpdatePassword />} />
-
-                    <Route path='/admin/users' element={<UsersTable />} />
-                    <Route path='/admin/edituser/:id' element={<ModalUpdateAcount />} />
 
                     <Route path='/docs' element={<ApiDocs />} />
                 </Route>

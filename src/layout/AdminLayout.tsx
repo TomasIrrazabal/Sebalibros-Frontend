@@ -28,6 +28,6 @@ export default function AdminLayout() {
 
     if (isLoading) return 'Loading...'
     if (isError) return <Navigate to={'/login'} />
-    if (data) return <AdminView data={data} />
+    if (data) return <AdminView/>
 
 }

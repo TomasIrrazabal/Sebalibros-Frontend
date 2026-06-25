@@ -6,10 +6,11 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { getUserAdmin, patchAdminUser } from '../../api/SebaLibrosAPI'
 import MessageError from '../MessageError'
+import Modal from '../Modal'
 import axios from 'axios'
 
 function ModalUpdateAcount() {
-    const [user, setUser] = useState<UserWithoutPass>()
+    const [_user, setUser] = useState<UserWithoutPass>()
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -87,32 +88,24 @@ function ModalUpdateAcount() {
 
 
 
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center p-12 h-64">
-                <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando Usuario...</p>
-            </div>
-        )
-    }
-
-    if (error) {
-        return (
-            <div className="p-8">
-                <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
-                    <p className="font-bold">Error de Carga</p>
-                    <p>{error}</p>
-                </div>
-            </div>
-        )
-    }
     return (
-        <div className="p-2 bg-gray-50 min-h-screen flex flex-col items-center">
-            <h1 className='text-3xl font-extrabold text-gray-900'>Modificar los datos de mi cuenta</h1>
-
-            <form
-                onSubmit={handleSubmit(handlerUpdateAcountForm)}
-                className='bg-white px-5 py-20 rounded-lg space-y-10 mt-10 text-start max-w-200 md:min-w-180'
-            >
+        <Modal title="Modificar los datos de mi cuenta" returnTo="/admin/users">
+            {loading ? (
+                <div className="flex justify-center items-center p-12 h-64">
+                    <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando Usuario...</p>
+                </div>
+            ) : error ? (
+                <div className="p-8">
+                    <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
+                        <p className="font-bold">Error de Carga</p>
+                        <p>{error}</p>
+                    </div>
+                </div>
+            ) : (
+                <form
+                    onSubmit={handleSubmit(handlerUpdateAcountForm)}
+                    className='p-6 space-y-8 text-start'
+                >
                 <div className="grid grid-cols-1 space-y-3">
                     <label htmlFor="name" className="text-2xl text-slate-500">Nombre</label>
                     <input
@@ -190,8 +183,9 @@ function ModalUpdateAcount() {
 
                 </div>
 
-            </form>
-        </div>
+                </form>
+            )}
+        </Modal>
     )
 }
 

@@ -1,7 +1,8 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { NavBarAdmin } from './header/NavBar'
 import { Footer } from './footer/footer'
+
 
 function AdminView() {
     return (
@@ -9,7 +10,7 @@ function AdminView() {
             <div className='flex flex-col min-h-screen'>
                 <NavBarAdmin />
 
-                <div className='flex-grow'>
+                <div className='flex-grow bg-gray-50'>
                     <Outlet />
                 </div>
 

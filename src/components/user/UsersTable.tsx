@@ -1,54 +1,31 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Outlet, useSearchParams } from 'react-router-dom';
 import { DialogConfirm } from '../DialogConfirm';
 import { handleCode } from '../../features/codes/handleCode';
 import type { User } from '../../types/userTypes';
-import { deleteAdminUser, getAllUsers } from '../../api/SebaLibrosAPI';
+import { useUsers, useDeleteUser } from '../../hooks/useUsers';
 
 
 
 export default function UsersTable() {
-    const [users, setusers] = useState<User[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    // Estado de servidor gestionado por React Query (caché compartida en ['users'])
+    const { data: users = [], isLoading, isError, error } = useUsers();
+    const deleteUser = useDeleteUser();
 
     const [showDialog, setShowDialog] = useState(false)
     const [selectedUser, setSelectedUser] = useState<User['id'] | null>(null)
     const [searchTerm, setSearchTerm] = useState('');
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const code = searchParams.get("code");
-    if (code) {
-        handleCode(code)
-        searchParams.delete('code')
-        setSearchParams(searchParams)
-    }
-
-
+    // Mostramos el toast del código (?code=...) una sola vez y limpiamos la URL.
     useEffect(() => {
-        fetchUsers()
-
-    }, [])
-    const fetchUsers = async () => {
-        setLoading(true)
-        setError(null)
-        try {
-            const data = await getAllUsers();
-
-            if (data && data.users) {
-                setusers(data.users);
-            }
-
-        } catch (error) {
-            if (error instanceof Error) {
-                setError(error.message)
-            } else {
-                setError('Error desconocido al cargar los libros')
-            }
-        } finally {
-            setLoading(false)
+        const code = searchParams.get("code");
+        if (code) {
+            handleCode(code)
+            searchParams.delete('code')
+            setSearchParams(searchParams, { replace: true })
         }
-    }
+    }, [searchParams, setSearchParams])
 
     const filteredUser = useMemo(() => {
         const term = searchTerm.trim().toLowerCase();
@@ -83,26 +60,19 @@ export default function UsersTable() {
     }
 
 
-    const handleDelete = async (id: number) => {
-        try {
-            const response = await deleteAdminUser(id)
-
-            if (response.status === 204) {
-                fetchUsers()
+    const handleDelete = (id: number) => {
+        // La invalidación de la caché ['users'] la dispara el hook en onSuccess.
+        deleteUser.mutate(id, {
+            onSuccess: () => {
                 handleDialog()
                 handleCode('user_deleted')
-
-            } else {
-                // Manejo de error, por ejemplo:
-                console.error('No se pudo borrar el registro', response);
-            }
-        } catch (error) {
-            console.error('Error al eliminar:', error);
-        }
+            },
+            onError: (error) => console.error('Error al eliminar:', error),
+        })
     }
 
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center p-12 h-64">
                 <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando Usuarios...</p>
@@ -110,12 +80,12 @@ export default function UsersTable() {
         )
     }
 
-    if (error) {
+    if (isError) {
         return (
             <div className="p-8">
                 <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
                     <p className="font-bold">Error de Carga</p>
-                    <p>{error}</p>
+                    <p>{error.message}</p>
                 </div>
             </div>
         )
@@ -195,7 +165,7 @@ export default function UsersTable() {
                                                 <div className="flex flex-col md:flex-row justify-center space-y-2 md:space-y-0 md:space-x-4">
                                                     <Link
                                                         className="w-full md:w-auto text-indigo-600 hover:text-indigo-900 font-medium transition duration-150 ease-in-out border border-indigo-200 py-1 px-3 rounded-md"
-                                                        to={`/admin/edituser/${user.id}`}
+                                                        to={`/admin/users/edit/${user.id}`}
                                                     >
                                                         Editar
                                                     </Link>
@@ -232,6 +202,9 @@ export default function UsersTable() {
                     message={`¿Seguro que deseas eliminar el libro con ID ${selectedUser}?`}
                 />
             )}
+
+            {/* Modales (crear / editar) renderizados como rutas hijas */}
+            <Outlet />
         </div>
     )
 }
