@@ -30,7 +30,7 @@ export type SimpleBookCard = Pick<Book, 'id' | 'title' | 'description' | 'image'
 export type CatalogBookCard = Pick<Book, 'id' | 'title' | 'author' | 'image' | 'resume' | 'especiality'>
 
 export type BookFormCreate = Omit<Book, 'id'>;
-export type BookFormEdit = Omit<Book, 'imagen' | 'dateUpload'>;
+export type BookFormEdit = Omit<Book, 'dateUpload'>;
 
 
 export type BookUpdate = {

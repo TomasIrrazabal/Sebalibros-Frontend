@@ -4,6 +4,7 @@ import { Role, type RegisterForm } from '../../types/userTypes'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import MessageError from '../MessageError'
+import Modal from '../Modal'
 import { createAdminUser } from '../../api/SebaLibrosAPI'
 
 function CreateUserCard() {
@@ -23,7 +24,7 @@ function CreateUserCard() {
     const handleRegister = async (formData: RegisterForm) => {
         try {
             createAdminUser(formData)
-            navigate('/admin?code=user_created')
+            navigate('/admin/users?code=user_created')
 
         } catch (error) {
             if (isAxiosError(error) && error.response) {
@@ -36,13 +37,10 @@ function CreateUserCard() {
 
 
     return (
-        <div className="p-2  bg-gray-50 min-h-screen flex flex-col items-center">
-
-            <h1 className='text-3xl font-extrabold text-gray-900 '>Crear Usuario</h1>
-
+        <Modal title="Crear Usuario" returnTo="/admin/users">
             <form
                 onSubmit={handleSubmit(handleRegister)}
-                className='bg-white px-5 py-20 rounded-lg space-y-10 mt-10 text-start max-w-200 md:min-w-180'
+                className='p-6 space-y-8 text-start'
             >
                 <div className="grid grid-cols-1 space-y-3">
                     <label htmlFor="name" className="text-2xl text-slate-500">Nombre</label>
@@ -126,7 +124,7 @@ function CreateUserCard() {
 
                     <Link
                         className="text-center text-slate-800 text- border rounded-lg py-2 px-4"
-                        to="/admin"
+                        to="/admin/users"
                     >
                         Volver
                     </Link>
@@ -140,7 +138,7 @@ function CreateUserCard() {
                 </div>
 
             </form>
-        </div>
+        </Modal>
     )
 }
 

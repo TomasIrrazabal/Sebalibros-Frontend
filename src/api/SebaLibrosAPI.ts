@@ -12,6 +12,7 @@ export async function getUser() {
         if (isAxiosError(error) && error.response) {
             throw new Error(error.response.data.error)
         }
+        throw error
     }
 }
 

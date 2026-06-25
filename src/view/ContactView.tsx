@@ -11,11 +11,11 @@ export default function ContactView() {
     const [error, setError] = useState<string | null>(null);
 
     const valoresIniciales = {
-        nombre: '',
+        name: '',
         email: '',
-        telefono: '',
-        especialidad: '',
-        mensaje: ''
+        phone: '',
+        especiality: '',
+        message: ''
     }
 
     const { register, reset, handleSubmit, formState: { errors } } = useForm<ClienteForm>({
@@ -89,8 +89,8 @@ export default function ContactView() {
                     <label className='text-xl text-slate-700'>Email *</label>
                     <input
                         id='email'
-                        type="text"
-                        placeholder='Tu Número telefónico'
+                        type="email"
+                        placeholder='Tu correo electrónico'
                         className="bg-slate-100 border-none p-3 rounded-lg placeholder-slate-400"
                         {
                         ...register('email', {

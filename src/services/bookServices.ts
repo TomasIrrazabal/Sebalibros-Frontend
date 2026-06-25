@@ -38,3 +38,17 @@ export async function getBookById(id: string): Promise<Book> {
 };
 
 
+// Mutaciones de administración (req. rol editor/admin)
+export async function createBook(formData: FormData): Promise<void> {
+    await api.post('/admin/book', formData);
+}
+
+export async function updateBook(formData: FormData): Promise<void> {
+    await api.patch('/admin/book', formData);
+}
+
+export async function deleteBook(id: number): Promise<void> {
+    await api.delete(`/admin/book/${id}`);
+};
+
+

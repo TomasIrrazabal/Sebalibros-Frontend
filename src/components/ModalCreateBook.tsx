@@ -4,8 +4,9 @@ import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { Status, type BookFormCreate } from '../types/bookTypes';
 import MessageError from './MessageError';
-import api from '../config/axios';
 import { toast } from 'sonner';
+import { useCreateBook } from '../hooks/useBooks';
+import Modal from './Modal';
 
 
 const initialValues: BookFormCreate = {
@@ -25,61 +26,52 @@ const initialValues: BookFormCreate = {
 }
 
 export default function ModalCreateBook() {
-    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const [imageFile, setImageFile] = useState<File | null>(null);
 
     const navigate = useNavigate()
 
-
+    const createBook = useCreateBook()
 
 
     const { register, handleSubmit, formState: { errors }, clearErrors } = useForm<BookFormCreate>({ defaultValues: initialValues })
 
 
-    const handleForm = async (data: BookFormCreate) => {
-
-        setLoading(true)
+    const handleForm = (data: BookFormCreate) => {
         setError(null)
 
-
-        try {
-            const formData = new FormData()
-
-            if (imageFile && data) {
-                formData.append('image', imageFile);
-                formData.append('title', data.title);
-                formData.append('description', data.description);
-                formData.append('price', String(data.price));
-                formData.append('author', data.author);
-                formData.append('format', String(data.format));
-                formData.append('bookBinding', String(data.bookBinding));
-                formData.append('isbn', data.isbn);
-                formData.append('resume', String(data.resume));
-                formData.append('especiality', String(data.especiality));
-                formData.append('state', data.state);
-                formData.append('pages', String(data.pages));
-                formData.append('dateUpload', new Date().toISOString());
-
-                await api.post('/admin/book', formData)
-
-                navigate('/admin?code=book_created')
-
-            } else {
-                throw new Error('Debe seleccionar una imagen.');
-            }
-
-
-        } catch (error) {
-            if (axios.isAxiosError(error) && error.response) {
-                toast.error(error.response?.data.error)
-            } else {
-                setError('Error desconocido')
-            }
-        } finally {
-            setLoading(false)
+        if (!imageFile) {
+            setError('Debe seleccionar una imagen.')
+            return
         }
+
+        const formData = new FormData()
+        formData.append('image', imageFile);
+        formData.append('title', data.title);
+        formData.append('description', data.description);
+        formData.append('price', String(data.price));
+        formData.append('author', data.author);
+        formData.append('format', String(data.format));
+        formData.append('bookBinding', String(data.bookBinding));
+        formData.append('isbn', data.isbn);
+        formData.append('resume', String(data.resume));
+        formData.append('especiality', String(data.especiality));
+        formData.append('state', data.state);
+        formData.append('pages', String(data.pages));
+        formData.append('dateUpload', new Date().toISOString());
+
+        // El hook invalida la caché ['books'] al completar.
+        createBook.mutate(formData, {
+            onSuccess: () => navigate('/admin?code=book_created'),
+            onError: (error) => {
+                if (axios.isAxiosError(error) && error.response) {
+                    toast.error(error.response?.data.error)
+                } else {
+                    setError('Error desconocido')
+                }
+            },
+        })
     }
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,46 +86,13 @@ export default function ModalCreateBook() {
 
     const stateOptions = Object.values(Status);
 
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center p-12 h-64">
-                <p className="text-2xl font-semibold text-indigo-600 animate-pulse">loading libros...</p>
-            </div>
-        )
-    }
-
-    if (error) {
-        return (
-            <div className="p-8">
-                <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
-                    <p className="font-bold">Error de Carga</p>
-                    <p>{error}</p>
-                </div>
-            </div>
-        )
-    }
-
     return (
-        <div
-            className=" bg-gray-200 bg-opacity-75 flex items-start justify-center p-4"
-
-        >
-            <div
-                className="bg-white rounded-xl shadow-2xl transition-all transform duration-300 my-8 w-full max-w-2xl"
-                onClick={(e) => e.stopPropagation()}
-            >
-
-                <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                    <h3 className="text-xl font-extrabold text-indigo-700">
-                        Crear libro
-                    </h3>
-                    <Link to='/admin'
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
-                        aria-label="Cerrar modal"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </Link>
+        <Modal title="Crear libro" returnTo="/admin">
+            {error && (
+                <div role="alert" className="mx-6 mt-4 rounded-md bg-red-100 border-l-4 border-red-500 text-red-700 p-3">
+                    {error}
                 </div>
+            )}
 
                 {/* Formulario */}
                 <form onSubmit={handleSubmit(handleForm)} className="p-6">
@@ -324,13 +283,13 @@ export default function ModalCreateBook() {
                         </Link>
                         <button
                             type="submit"
-                            className="boton_principal"
+                            disabled={createBook.isPending}
+                            className="boton_principal disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                            Crear Libro
+                            {createBook.isPending ? 'Creando...' : 'Crear Libro'}
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </Modal>
     );
 }

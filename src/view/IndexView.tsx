@@ -1,56 +1,16 @@
 import { Link } from 'react-router-dom'
-import { useState, useEffect } from 'react'
-import { toast } from 'sonner';
-
-
-import api from '../config/axios';
-import axios from 'axios';
 import { publicUrl } from '../utils';
-import { Status, type SimpleBookCard } from '../types/bookTypes';
+import { Status } from '../types/bookTypes';
 import BookCard from '../components/BookCard';
+import { useBooks } from '../hooks/useBooks';
 
 
 
 export default function InicioView() {
-    const [books, setBooks] = useState<SimpleBookCard[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const { data: books = [], isLoading, isError, error } = useBooks();
 
 
-
-
-    useEffect(() => {
-        const fetchLibros = async () => {
-            try {
-                setLoading(true)
-                const { data } = await api.get('/books')
-
-
-                if (!data) {
-                    throw new Error("No se pudo obtener la informacion desde el servidor.")
-                }
-
-                const auxBooks: SimpleBookCard[] = data.books
-
-                setBooks(auxBooks)
-
-
-            } catch (error) {
-                if (axios.isAxiosError(error)) {
-                    setError(error.response?.data.error)
-                } else {
-                    setError('Error desconocido')
-                }
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        fetchLibros()
-    }, [])
-
-
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="flex justify-center items-center p-12 h-64">
                 <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando...</p>
@@ -58,64 +18,118 @@ export default function InicioView() {
         )
     }
 
-    if (error) {
+    if (isError) {
         return (
-            <>
-                {toast.error(`Error de carga` + `\nerror`)}
-            </>
-            // <div className="p-8">
-            //     <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
-            //         <p className="font-bold">Error de Carga</p>
-            //         <p>{error}</p>
-            //     </div>
-            // </div>
+            <div className="p-8">
+                <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
+                    <p className="font-bold">Error de Carga</p>
+                    <p>{error.message}</p>
+                </div>
+            </div>
         )
     }
 
     return (
-        <div className='contenedor'>
-            <main className='bg-gray-50 '>
-                <div className='bg-[url("/hero.png")] min-h-[60vh] flex flex-col items-center justify-start text-center bg-cover bg-center bg-no-repeat'>
-                    <h1 className='font-bold text-6xl text-white mt-15 '>Libros de Veterinaria</h1>
-                    <p className='text-2xl text-white'>Encuentra los mejores libros para profesionales de la veterinaria</p>
-                    <a href='#catalog' className='m-15 boton_principal'>Ver Libros</a>
-                </div>
+        <main className='bg-[var(--color-superficie)]'>
 
-                <section className='flex flex-col items-center justify-center text-start border-b border-b-black/20 border-t-solid shadow-t-2xl shadow-t-black shadow-t-md contenedor  h-40'>
-                    <div>
-                        <h2 className='font-bold mt-4 text-2xl text-center'>Contactanos</h2>
-                        <p className='mb-1 text-black/90 text-center'>Si buscas asesoría no dudes en contactarnos. Puedes enviar tu consulta a travez de
-                            <Link to='#' className='font-bold underline text-(--color-violeta-secundario)' > What's App</Link> o llamarnos al <Link to='#' className='font-bold underline text-(--color-violeta-secundario)'>+1-2345-6789</Link>
-                        </p>
+            {/* ---------------------------------------------------------------- Hero */}
+            <section className='relative min-h-[78vh] flex items-center justify-center overflow-hidden'>
+                <div className='absolute inset-0 bg-[url("/hero.png")] bg-cover bg-center bg-no-repeat scale-105' />
+                <div className='absolute inset-0 bg-gradient-to-br from-[#2e004b]/90 via-[#4d007c]/80 to-[#6E00B3]/70' />
+
+                <div className='relative z-10 contenedor flex flex-col items-center text-center py-16 md:py-24'>
+                    <span className='inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-white/15 border border-white/30 text-white text-sm font-semibold backdrop-blur-sm'>
+                        <i className='fa-solid fa-book' /> Sebastian Irrazabal
+                    </span>
+                    <h1 className='font-extrabold tracking-tight text-4xl sm:text-5xl md:text-7xl text-white leading-[1.1] max-w-4xl'>
+                        Libros de veterinaria
+                    </h1>
+                    <p className='mt-5 text-base sm:text-lg md:text-2xl text-white/90 max-w-2xl'>
+                        Mirá los libros disponibles. Cualquier duda, escribime.
+                    </p>
+                    <div className='mt-10 flex flex-col sm:flex-row items-center gap-4'>
+                        <a href='#catalog' className='boton_acento'>
+                            <i className='fa-solid fa-book-open' /> Ver los libros
+                        </a>
+                        <a href='https://wa.me/' target='_blank' rel='noreferrer' className='boton_fantasma'>
+                            <i className='fa-brands fa-whatsapp text-lg' /> Consultar
+                        </a>
                     </div>
-                </section>
-
-                <div className='flex flex-col items-center text-start' id='catalog'>
-                    <h2 className='font-bold mt-4 text-2xl'>Nuestros Libros Más Populares</h2>
-                    <p className='mb-1 text-black/70'>Explora nuestra colección repleta de textos esenciales</p>
-                    <section >
-                        <div className='md:grid md:grid-cols-3 mb-4 '>
-                            {
-                                books.map((libro) => {
-                                    if (libro.state === Status.active) {
-                                        const bucket = import.meta.env.VITE_SUPABASE_BUCKET ?? 'imagenes-libros'
-                                        const url = publicUrl(bucket, libro.image as string)
-                                        return (<BookCard
-                                            key={libro.id}
-                                            id={libro.id}
-                                            title={libro.title}
-                                            description={libro.description}
-                                            image={url}
-                                            state={libro.state}
-                                        />
-                                        )
-                                    }
-                                })
-                            }
-                        </div>
-                    </section>
                 </div>
-            </main>
-        </div>
+            </section>
+
+            {/* ---------------------------------------------------- Propuesta de valor */}
+            <section className='contenedor -mt-12 relative z-20'>
+                <div className='grid md:grid-cols-3 gap-5'>
+                    {[
+                        { icon: 'fa-book-medical', title: 'Solo veterinaria', text: 'Todos los libros son del área de veterinaria.' },
+                        { icon: 'fa-handshake', title: 'Trato directo', text: 'Me escribís y te respondo yo, sin intermediarios.' },
+                        { icon: 'fa-comments', title: 'Consultas sin compromiso', text: '¿Dudás con un título? Preguntame y te oriento.' },
+                    ].map((f) => (
+                        <div key={f.title} className='bg-white rounded-2xl border border-[var(--color-borde)] p-7 shadow-sm hover:shadow-md transition-shadow'>
+                            <div className='w-12 h-12 rounded-xl bg-[rgba(110,0,179,0.1)] flex items-center justify-center text-(--color-violeta-principal) text-xl mb-4'>
+                                <i className={`fa-solid ${f.icon}`} />
+                            </div>
+                            <h3 className='font-bold text-lg text-[#1d1330]'>{f.title}</h3>
+                            <p className='mt-2 text-sm text-[#1d1330]/65 leading-relaxed'>{f.text}</p>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            {/* ------------------------------------------------------------- Populares */}
+            <section id='catalog' className='contenedor py-20'>
+                <div className='flex flex-col items-center text-center mb-12'>
+                    <span className='badge-especialidad mb-3'>Disponibles</span>
+                    <h2 className='titulo-seccion text-2xl sm:text-3xl md:text-5xl'>Algunos de mis libros</h2>
+                    <p className='mt-3 text-[#1d1330]/65 text-lg max-w-2xl'>Entrá a cada uno para ver los detalles.</p>
+                </div>
+
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8'>
+                    {
+                        books
+                            .filter((libro) => libro.state === Status.active)
+                            .slice(0, 3)
+                            .map((libro) => {
+                                const bucket = import.meta.env.VITE_SUPABASE_BUCKET ?? 'imagenes-libros'
+                                const url = publicUrl(bucket, libro.image as string)
+                                return (<BookCard
+                                    key={libro.id}
+                                    id={libro.id}
+                                    title={libro.title}
+                                    description={libro.description}
+                                    image={url}
+                                    state={libro.state}
+                                />
+                                )
+                            })
+                    }
+                </div>
+
+                <div className='flex justify-center mt-12'>
+                    <Link to='/catalog' className='boton_principal'>
+                        Ver todos los libros <i className='fa-solid fa-arrow-right' />
+                    </Link>
+                </div>
+            </section>
+
+            {/* --------------------------------------------------------------- Contacto */}
+            <section className='contenedor pb-20'>
+                <div className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4d007c] to-[#6E00B3] px-8 md:px-16 py-14 text-center shadow-xl'>
+                    <h2 className='font-extrabold text-3xl md:text-4xl text-white'>¿Buscas algún libro en particular?</h2>
+                    <p className='mt-4 text-white/90 text-lg max-w-2xl mx-auto'>
+                        Escribime por WhatsApp o Instagram y lo vemos.
+                    </p>
+                    <div className='mt-8 flex flex-col sm:flex-row items-center justify-center gap-4'>
+                        <a href='https://wa.me/' target='_blank' rel='noreferrer' className='boton_acento'>
+                            <i className='fa-brands fa-whatsapp text-lg' /> Escribime por WhatsApp
+                        </a>
+                        <a href='https://www.instagram.com/seba.libros' target='_blank' rel='noreferrer' className='boton_fantasma'>
+                            <i className='fa-brands fa-instagram text-lg' /> @seba.libros
+                        </a>
+                    </div>
+                </div>
+            </section>
+        </main>
     )
 }

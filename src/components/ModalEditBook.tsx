@@ -4,10 +4,9 @@ import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { Status, type BookFormEdit } from '../types/bookTypes';
 import MensajeError from './MessageError';
-import api from '../config/axios';
-import { getBookById } from '../services/bookServices';
 import { getDifferences, publicUrl } from '../utils';
-import { toast } from 'sonner';
+import { useBook, useUpdateBook } from '../hooks/useBooks';
+import Modal from './Modal';
 
 
 const initialValues: BookFormEdit = {
@@ -27,12 +26,10 @@ const initialValues: BookFormEdit = {
 }
 
 export default function ModalEditBook() {
-    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [book, setBook] = useState<BookFormEdit>(initialValues)
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [urlImagen, setUrlImagen] = useState<string | null>(null)
-    const [showUrlImagen, setShowUrlImagen] = useState(true);
+    const [_showUrlImagen, setShowUrlImagen] = useState(true);
 
     const { register, reset, handleSubmit, formState: { errors } } = useForm<BookFormEdit>({ defaultValues: initialValues })
 
@@ -45,91 +42,65 @@ export default function ModalEditBook() {
 
     const { id } = useParams()
 
+    // Carga del libro vía React Query (caché ['book', id]).
+    const { data: book, isLoading, isError, error: queryError } = useBook(id)
+    const updateBook = useUpdateBook()
+
+    // Cuando llegan los datos, sincronizamos el formulario y la previsualización.
     useEffect(() => {
-
-        const fetchBook = async () => {
-            setLoading(true)
-            try {
-                if (!id) {
-                    throw new Error("No hay un identificador cargado.")
-                }
-
-                const data = await getBookById(id)
-
-                if (!data) {
-                    throw new Error("No se pudo obtener la informacion desde el servidor.")
-                }
-
-                const urlAux = publicUrl(bucket, data.image as string)
-                setUrlImagen(urlAux)
-                setBook(data)
-                reset(data)
-            } catch (error) {
-                if (axios.isAxiosError(error) && error.response) {
-                    toast.error(error.response.data.error)
-
-                } else {
-                    setError('Error desconocido')
-                }
-            } finally {
-                setLoading(false)
-            }
+        if (book) {
+            setUrlImagen(publicUrl(bucket, book.image as string))
+            reset(book)
         }
-
-        fetchBook()
-
-    }, [id, reset]);
+    }, [book, reset, bucket]);
 
 
 
-    const handleForm = async (data: BookFormEdit) => {
-        setLoading(true);
+    const handleForm = (data: BookFormEdit) => {
         setError(null);
+        if (!book) return;
 
-        try {
+        const updatedData = getDifferences(book, data);
 
-            const updatedData = getDifferences(book, data);
-
-            const hasFieldChanges = Object.keys(updatedData).length > 0;
-            const hasNewImage = imageFile !== null;
-
-
-            if (!hasFieldChanges && !hasNewImage) {
-                window.alert("No se detectó ningún cambio en el formulario.");
-                return;
-            }
+        const hasFieldChanges = Object.keys(updatedData).length > 0;
+        const hasNewImage = imageFile !== null;
 
 
-            const formData = new FormData();
-
-
-            formData.append('id', String(book.id));
-
-
-            for (const [key, value] of Object.entries(updatedData)) {
-                if (value !== undefined && value !== null) {
-                    formData.append(key, String(value));
-                }
-            }
-
-
-            if (hasNewImage && imageFile) {
-                formData.append('image', imageFile);
-                formData.append('originalImage', book.image)
-            }
-
-            await api.patch('/admin/book', formData)
-            navigate('/admin?code=book_updated')
-
-        } catch (error) {
-            if (axios.isAxiosError(error)) {
-                setError(error.response?.data?.error || 'Error en la solicitud');
-            } else {
-                setError('An unknown error has occurred');
-            }
-        } finally {
-            setLoading(false);
+        if (!hasFieldChanges && !hasNewImage) {
+            window.alert("No se detectó ningún cambio en el formulario.");
+            return;
         }
+
+
+        const formData = new FormData();
+
+
+        formData.append('id', String(book.id));
+
+
+        for (const [key, value] of Object.entries(updatedData)) {
+            if (value !== undefined && value !== null) {
+                formData.append(key, String(value));
+            }
+        }
+
+
+        if (hasNewImage && imageFile) {
+            formData.append('image', imageFile);
+            formData.append('originalImage', book.image)
+        }
+
+        // El hook invalida la caché ['books'] al completar.
+        updateBook.mutate(formData, {
+            onSuccess: () => navigate('/admin?code=book_updated'),
+            onError: (error) => {
+                if (axios.isAxiosError(error)) {
+                    setError(error.response?.data?.error || 'Error en la solicitud');
+                } else {
+                    setError('An unknown error has occurred');
+                }
+            },
+        })
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -144,48 +115,20 @@ export default function ModalEditBook() {
 
     const stateOptions = Object.values(Status);
 
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center p-12 h-64">
-                <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando libros...</p>
-            </div>
-        )
-    }
-
-    if (error) {
-        return (
-            <div className="p-8">
-                <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
-                    <p className="font-bold">Error de Carga</p>
-                    <p>{error}</p>
-                </div>
-            </div>
-        )
-    }
-
     return (
-        <div
-            className=" bg-gray-200 bg-opacity-75 flex items-start justify-center p-4"
-
-        >
-            <div
-                className="bg-white rounded-xl shadow-2xl transition-all transform duration-300 my-8 w-full max-w-2xl"
-                onClick={(e) => e.stopPropagation()}
-            >
-
-                <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                    <h3 className="text-xl font-extrabold text-indigo-700">
-                        {`Modificar libro: ${book.title}`}
-                    </h3>
-                    <Link to='/admin'
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
-                        aria-label="Cerrar modal"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </Link>
+        <Modal title={`Modificar libro: ${book?.title ?? ''}`} returnTo="/admin">
+            {isLoading ? (
+                <div className="flex justify-center items-center p-12 h-64">
+                    <p className="text-2xl font-semibold text-indigo-600 animate-pulse">Cargando libros...</p>
                 </div>
-
-                {/* Formulario */}
+            ) : (isError || error) ? (
+                <div className="p-8">
+                    <div role="alert" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4">
+                        <p className="font-bold">Error de Carga</p>
+                        <p>{error ?? queryError?.message}</p>
+                    </div>
+                </div>
+            ) : (
                 <form onSubmit={handleSubmit(handleForm)} className="p-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
 
@@ -410,13 +353,14 @@ export default function ModalEditBook() {
                         </Link>
                         <button
                             type="submit"
-                            className="boton_principal"
+                            disabled={updateBook.isPending}
+                            className="boton_principal disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                            Modificar Libro
+                            {updateBook.isPending ? 'Modificando...' : 'Modificar Libro'}
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+            )}
+        </Modal>
     );
 }
